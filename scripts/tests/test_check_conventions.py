@@ -126,6 +126,13 @@ def test_release_please_pr_follows_the_template():
     assert rules(pr_problems("chore(main): release 1.3.1", bare)) == ["pr-template"] * 3
 
 
+def test_deps_bump_pr_follows_the_template():
+    footer = (ROOT / ".github/deps-bump-pr-footer.md").read_text()
+    body = f"### What\nAutomated bump of `TRANSCRIBE_CPP_TAG` from `aaa` to `bbb`.\n\n{footer}"
+    assert pr_problems("build(deps): bump transcribe.cpp to bbb", body, "whisker-release-bot[bot]") == []
+    assert "deps-bump-pr-footer.md" in (ROOT / ".github/workflows/deps-bump.yml").read_text()
+
+
 def test_dependabot_body_is_exempt_but_title_is_not():
     body = "Bumps [github/codeql-action/init](https://github.com/github/codeql-action) from 4.39.1 to 4.39.3."
     assert pr_problems("ci: bump github/codeql-action/init from 4.39.1 to 4.39.3", body, "dependabot[bot]") == []
