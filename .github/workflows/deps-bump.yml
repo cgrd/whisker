@@ -40,6 +40,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          # The bodies fill in the PR template so the required Conventions check passes
+          pr_body() {
+            printf '### What\n%s\n\n' "$1"
+            cat .github/deps-bump-pr-footer.md
+          }
+
           # CMakeLists.txt pins commits; a release tag, if any, stays in a comment on the same line
           bump() {
             local var="$1" name="$2" new="$3" tag="${4:-}"
@@ -61,7 +67,7 @@ jobs:
             git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
             gh pr create --base main --head "$branch" --label dependencies \
               --title "build(deps): bump $name to $version" \
-              --body "Automated bump of \`$var\` from \`$old\` to \`$new\`${tag:+ ($tag)}. CI builds and tests it; check the upstream changelog before merging."
+              --body "$(pr_body "Automated bump of \`$var\` from \`$old\` to \`$new\`${tag:+ ($tag)}. CI builds and tests it; check the upstream changelog before merging.")"
             git switch -
           }
 
@@ -88,6 +94,6 @@ jobs:
               git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
               gh pr create --base main --head "$branch" --label dependencies \
                 --title "build(deps): pin the speech models to ${rev:0:12}" \
-                --body "Automated update of \`models.json\` to commit \`$rev\` of the Hugging Face model repo, with the sizes and SHA-256 hashes its API reports. Every download is verified against them. Check the model card for changes before merging."
+                --body "$(pr_body "Automated update of \`models.json\` to commit \`$rev\` of the Hugging Face model repo, with the sizes and SHA-256 hashes its API reports. Every download is verified against them. Check the model card for changes before merging.")"
             fi
           fi
