@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include(FetchContent)
 set(TRANSCRIBE_CPP_TAG cfa237c2551a4b2d3a56ff8fe5461e3c67c51772 CACHE STRING "transcribe.cpp commit or branch")
-set(IMGUI_TAG c1aaac65e896a45f81f47a4d68f9959e0f86c859 CACHE STRING "Dear ImGui commit") # v1.93.0
+set(IMGUI_TAG 1ddd7ee13d12cf2663ca175141e38398fab39711 CACHE STRING "Dear ImGui commit") # v1.93.1
 set(MONOCYPHER_TAG ab2b16dd619ad5f6979a4fbe69cfa324a6fcc35f CACHE STRING "Monocypher commit") # 4.0.3
 FetchContent_Declare(transcribe_cpp
     GIT_REPOSITORY https://github.com/handy-computer/transcribe.cpp

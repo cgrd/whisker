@@ -551,7 +551,7 @@ static void applyStyle() {
     c[ImGuiCol_ButtonActive] = ImVec4(0.00f, 0.65f, 0.95f, 0.80f);
     c[ImGuiCol_Tab] = ImVec4(0.10f, 0.10f, 0.20f, 1.0f);
     c[ImGuiCol_TabHovered] = ImVec4(0.00f, 0.55f, 0.85f, 0.60f);
-    c[ImGuiCol_TabActive] = ImVec4(0.00f, 0.50f, 0.80f, 0.70f);
+    c[ImGuiCol_TabSelected] = ImVec4(0.00f, 0.50f, 0.80f, 0.70f);
     c[ImGuiCol_CheckMark] = ImVec4(0.00f, 0.82f, 1.00f, 1.0f);
     c[ImGuiCol_SliderGrab] = ImVec4(0.00f, 0.60f, 0.90f, 0.70f);
     c[ImGuiCol_SliderGrabActive] = ImVec4(0.00f, 0.70f, 1.00f, 0.90f);
