@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include(FetchContent)
-set(TRANSCRIBE_CPP_TAG cfa237c2551a4b2d3a56ff8fe5461e3c67c51772 CACHE STRING "transcribe.cpp commit or branch")
+set(TRANSCRIBE_CPP_TAG fcdf11ce393741db1bf7a84c9d3b6d74c6684866 CACHE STRING "transcribe.cpp commit or branch")
 set(IMGUI_TAG 1ddd7ee13d12cf2663ca175141e38398fab39711 CACHE STRING "Dear ImGui commit") # v1.93.1
 set(MONOCYPHER_TAG ab2b16dd619ad5f6979a4fbe69cfa324a6fcc35f CACHE STRING "Monocypher commit") # 4.0.3
 FetchContent_Declare(transcribe_cpp
