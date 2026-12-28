@@ -43,6 +43,7 @@ A change is done when all of these hold:
 * Every bug fix adds a regression test that fails without the fix
 * Every new controller adds a report fixture and decoder test in `tests/test_buttons.cpp` (see [docs/controllers.md](docs/controllers.md))
 * Input changes pass `make hil-test` (virtual controllers via uhid/uinput, also the `hil` CI job and part of `make deck-test`)
+* Overlay changes pass `make hil-test HIL_ARGS=--overlay`, which checks the drawn text on a virtual screen (also in the `hil` CI job). It doesn't replace a look at a real Deck
 * Behavior changes are reflected in `README.md`, `docs/`, the sample `config.yaml` and the Decky plugin
 * Hardware-facing changes (`src/controllers*`, `src/buttons*`, `src/haptic*`, `src/overlay*`, `src/pedal*`, `src/keyboard*`, `decky/`, the service unit) say in the PR how they were tested on real hardware, or that they weren't
 * The PR body follows the template and CI is green
