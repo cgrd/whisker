@@ -23,6 +23,9 @@
     "typescript": "5.9.3"
   },
   "pnpm": {
+    "overrides": {
+      "@rollup/plugin-commonjs>glob": "14.0.6"
+    },
     "peerDependencyRules": {
       "ignoreMissing": [
         "react",
