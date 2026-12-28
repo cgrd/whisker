@@ -52,8 +52,9 @@ if [ -d third-party-licenses ]; then
 fi
 
 # glibc and friends must come from the host; libvulkan is GPU-driver-specific, and the
-# host's GL/EGL drivers crash (settings window) when they get an older bundled libwayland
-SKIP_LIBS="linux-vdso|ld-linux|libc\.so|libm\.so|libdl\.so|librt\.so|libpthread\.so|libvulkan\.so|libpipewire|libspa|libsystemd|libdbus|libwayland"
+# host's GL/EGL drivers crash (settings window) when they get an older bundled libwayland.
+# Only the host's own libsystemd needs libcap, so it must get the host's patched copy.
+SKIP_LIBS="linux-vdso|ld-linux|libc\.so|libm\.so|libdl\.so|librt\.so|libpthread\.so|libvulkan\.so|libpipewire|libspa|libsystemd|libdbus|libwayland|libcap\.so"
 
 echo "Bundling libraries..."
 LIBS=$(ldd build/whisker | grep -v "not found" | grep "=> /" | awk '{print $3}' | grep -vE "$SKIP_LIBS" | sort -u)
