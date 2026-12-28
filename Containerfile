@@ -33,7 +33,7 @@ RUN echo "Server = ${ARCH_MIRROR}" > /etc/pacman.d/mirrorlist \
         pipewire systemd-libs \
         wayland wayland-protocols \
         vulkan-headers vulkan-icd-loader glslang spirv-headers shaderc \
-        xxd libxkbcommon \
+        xxd libxkbcommon libxcb xorgproto xtrans \
     && pacman -Scc --noconfirm
 
 ENV PREFIX=/opt/static
@@ -43,23 +43,25 @@ ENV CFLAGS="-fPIC -O2" CXXFLAGS="-fPIC -O2"
 WORKDIR /deps
 COPY scripts/fetch-source.sh /usr/local/bin/fetch-source
 
-RUN fetch-source https://zlib.net/fossils/zlib-1.3.1.tar.gz \
-        9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23 \
-    && cd zlib-1.3.1 \
+RUN fetch-source https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz \
+        02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 \
+        https://zlib.net/fossils/zlib-1.4.tar.gz \
+    && cd zlib-1.4 \
     && ./configure --prefix=$PREFIX --static \
     && make -j$(nproc) && make install
 
-RUN fetch-source https://github.com/glennrp/libpng/archive/refs/tags/v1.6.43.tar.gz \
-        fecc95b46cf05e8e3fc8a414750e0ba5aad00d89e9fdf175e94ff041caf1a03a \
-    && cd libpng-1.6.43 \
+RUN fetch-source https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.59.tar.gz \
+        2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5 \
+    && cd libpng-1.6.59 \
     && cmake -B build -DCMAKE_INSTALL_PREFIX=$PREFIX \
         -DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_TESTS=OFF \
         -DCMAKE_PREFIX_PATH=$PREFIX \
     && cmake --build build -j$(nproc) && cmake --install build
 
-RUN fetch-source https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz \
-        0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289 \
-    && cd freetype-2.13.3 \
+RUN fetch-source https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz \
+        93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5 \
+        https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz \
+    && cd freetype-2.15.0 \
     && cmake -B build -DCMAKE_INSTALL_PREFIX=$PREFIX -DBUILD_SHARED_LIBS=OFF \
         -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_HARFBUZZ=ON \
         -DCMAKE_PREFIX_PATH=$PREFIX \
@@ -113,6 +115,15 @@ RUN fetch-source https://freedesktop.org/software/libevdev/libevdev-1.13.3.tar.x
     && meson setup build --prefix=$PREFIX --default-library=static \
         -Dtests=disabled -Ddocumentation=disabled \
     && meson compile -C build && meson install -C build
+
+# The AppImage bundles libX11, and the snapshot's 1.8.10 predates the 1.8.14 security fixes.
+# Installed over the package so the linker and the license collection find it there.
+RUN fetch-source https://www.x.org/releases/individual/lib/libX11-1.8.14.tar.gz \
+        ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6 \
+        https://xorg.freedesktop.org/archive/individual/lib/libX11-1.8.14.tar.gz \
+    && cd libX11-1.8.14 \
+    && ./configure --prefix=/usr --sysconfdir=/etc --disable-static --disable-specs \
+    && make -j$(nproc) && make install
 
 FROM deps AS build
 WORKDIR /build

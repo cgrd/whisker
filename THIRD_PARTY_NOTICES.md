@@ -15,9 +15,9 @@ Whisker's own code is MIT licensed (see [LICENSE](LICENSE)). Release artifacts a
 | SDL2 | 2.32.10 | Zlib | https://github.com/libsdl-org/SDL |
 | cairo | 1.18.2 | LGPL-2.1-only OR MPL-1.1 | https://cairographics.org/releases/cairo-1.18.2.tar.xz |
 | pixman | 0.43.4 | MIT | https://cairographics.org/releases/ |
-| FreeType | 2.13.3 | FTL (chosen from FTL OR GPL-2.0-or-later) | https://freetype.org |
-| libpng | 1.6.43 | libpng-2.0 | https://github.com/pnggroup/libpng |
-| zlib | 1.3.1 | Zlib | https://zlib.net |
+| FreeType | 2.15.0 | FTL (chosen from FTL OR GPL-2.0-or-later) | https://freetype.org |
+| libpng | 1.6.59 | libpng-2.0 | https://github.com/pnggroup/libpng |
+| zlib | 1.4 | Zlib | https://zlib.net |
 | Opus | 1.5.2 | BSD-3-Clause | https://opus-codec.org |
 | libopusenc | 0.2.1 | BSD-3-Clause | https://opus-codec.org |
 | libevdev | 1.13.3 | MIT | https://freedesktop.org/wiki/Software/libevdev/ |
@@ -28,7 +28,7 @@ Whisker's own code is MIT licensed (see [LICENSE](LICENSE)). Release artifacts a
 
 Icon art generated with Google Gemini; no copyright claimed.
 
-Portions of this software are copyright © 2024 The FreeType Project (www.freetype.org). All rights reserved.
+Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
 ## AppImage: bundled shared libraries (`usr/lib/`)
 
@@ -36,16 +36,15 @@ Taken from the Arch Linux Archive snapshot pinned in the Containerfile.
 
 | Component | Version | License |
 |-----------|---------|---------|
-| libX11 | 1.8.10 | MIT AND X11 |
+| libX11 | 1.8.14 (built from the [X.Org release](https://www.x.org/releases/individual/lib/), not the snapshot) | MIT AND X11 |
 | libxcb | 1.17.0 | X11 |
 | libXau | 1.0.12 | MIT-open-group |
 | libXdmcp | 1.1.5 | MIT-open-group |
 | libxkbcommon | 1.7.0 | MIT |
 | libffi | 3.4.6 | MIT |
-| libcap | 2.71 | BSD-3-Clause (chosen from BSD-3-Clause OR GPL-2.0-only) |
 | libstdc++, libgcc_s (GCC) | 14.2.1 | GPL-3.0-or-later WITH GCC-exception-3.1 |
 
-glibc, the Vulkan loader, libwayland, PipeWire, libsystemd, D-Bus and GPU drivers are not bundled. They come from the host system.
+glibc, the Vulkan loader, libwayland, PipeWire, libsystemd, libcap, D-Bus and GPU drivers are not bundled. They come from the host system.
 
 ## AppImage runtime
 
