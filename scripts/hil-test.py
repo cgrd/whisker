@@ -18,9 +18,12 @@ are exercised too (the noise gate is set so nothing is ever typed). --service st
 user's whisker service during the test and starts it again afterwards. --puck also
 deauthorizes and reauthorizes a real Steam Controller puck (28DE:1304) over USB.
 --no-uhid skips the fake Steam Controller, which Steam would also pick up if it's running.
+--overlay also draws the Game Mode overlay on a virtual screen and checks the pixels. It needs
+Xvfb, xprop and pipewire, and doesn't touch the real session.
 """
 import argparse
 import asyncio
+import contextlib
 import fcntl
 import glob
 import hashlib
@@ -71,6 +74,10 @@ EV_SYN, EV_KEY, EV_ABS = 0, 1, 3
 BTN = {"A": 0x130, "B": 0x131, "X": 0x134, "Y": 0x133, "L1": 0x136, "R1": 0x137,
        "L3": 0x13D, "R3": 0x13E, "L4": 0x224, "R4": 0x225, "L5": 0x226, "R5": 0x227,
        "TRIGGER_HAPPY1": 0x2C0, "TRIGGER_HAPPY2": 0x2C1}
+
+OVERLAY_SCREEN = (1280, 800)
+# The "No speech model yet" message has about 20 different letters
+MIN_GLYPH_SHAPES = 12
 
 results = []
 
@@ -176,19 +183,22 @@ def stadia_pad():
 class Whisker:
     """A private Whisker instance whose log lines are collected for assertions."""
 
-    def __init__(self, command, user, workdir, trigger):
+    def __init__(self, command, user, workdir, trigger, display=None):
         self.workdir = workdir
         self.lines = []
         config = os.path.join(workdir, "config.yaml")
         model = user_model(user) or f"{workdir}/no-model.gguf"
         with open(config, "w") as f:
             f.write(f"model: {model}\ntrigger_button: {trigger}\ntrigger_key: \"\"\n"
-                    "overlay: false\ntray: false\naudio_cue: false\nhaptic: true\nhistory: 0\n"
+                    f"overlay: {'true' if display else 'false'}\noverlay_position: bottom\n"
+                    "tray: false\naudio_cue: false\nhaptic: true\nhistory: 0\n"
                     "noise_threshold: 1.0\nrecording_timeout: 30\n"
                     "pedals:\n  left:\n    action: none\n  center:\n    action: none\n"
                     "    output: clipboard\n  right:\n    action: none\n")
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "WHISKER_SERVICE": "1",
                "APPIMAGE_EXTRACT_AND_RUN": "1", "HOME": workdir}
+        if display:
+            env["DISPLAY"] = display
         preexec = None
         if user:
             pw = pwd.getpwnam(user)
@@ -502,6 +512,105 @@ def user_model(user):
     return None
 
 
+@contextlib.contextmanager
+def running(command, **kwargs):
+    proc = subprocess.Popen(command, **kwargs)
+    try:
+        yield proc
+    finally:
+        proc.terminate()
+        proc.wait(5)
+
+
+@contextlib.contextmanager
+def virtual_game_mode(workdir):
+    """An Xvfb screen, a PipeWire daemon and a gamescope socket; yields the display and its framebuffer file."""
+    read_fd, write_fd = os.pipe()
+    xvfb = ["Xvfb", "-displayfd", str(write_fd), "-screen", "0", "{}x{}x24".format(*OVERLAY_SCREEN),
+            "-fbdir", workdir, "-nolisten", "tcp"]
+    # Whisker turns the overlay off when it can't reach PipeWire
+    pipewire_env = {**os.environ, "XDG_RUNTIME_DIR": workdir}
+    with (running(xvfb, pass_fds=[write_fd]), running(["pipewire"], env=pipewire_env),
+          socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as gamescope, os.fdopen(read_fd) as displayfd):
+        os.close(write_fd)
+        gamescope.bind(os.path.join(workdir, "gamescope-0"))
+        gamescope.listen()
+        display = f":{displayfd.readline().strip()}"
+        if not wait_until(lambda: os.path.exists(os.path.join(workdir, "pipewire-0"))):
+            raise TimeoutError("pipewire didn't create its socket")
+        yield display, os.path.join(workdir, "Xvfb_screen0")
+
+
+def wait_until(condition, timeout=5.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if value := condition():
+            return value
+        time.sleep(0.05)
+    return None
+
+
+def text_pixels(xwd):
+    """(x, y) of the overlay's text in an XWD dump: only the near-white text has a strong red channel."""
+    header = struct.unpack(">25I", xwd[:100])
+    header_size, width, height, bits, stride, colors = (header[i] for i in (0, 4, 5, 11, 12, 19))
+    if bits != 32 or header[7] != 0:
+        raise ValueError("expected a 32-bit little-endian framebuffer")
+    start = header_size + colors * 12
+    return {(x, y) for y in range(height)
+            for x, red in enumerate(xwd[start + y * stride + 2:start + y * stride + width * 4:4]) if red > 128}
+
+
+def spans(values):
+    """Consecutive runs in a set of ints, as (first, last)."""
+    ordered = sorted(values)
+    starts = [v for v in ordered if v - 1 not in values]
+    ends = [v for v in ordered if v + 1 not in values]
+    return list(zip(starts, ends, strict=True))
+
+
+def glyph_shapes(pixels):
+    """Distinct shapes among the ink runs of each line; a font that fails to load gives a few at most."""
+    shapes = set()
+    for top, bottom in spans({y for _, y in pixels}):
+        line = {(x, y) for x, y in pixels if top <= y <= bottom}
+        for left, right in spans({x for x, _ in line}):
+            shapes.add(frozenset((x - left, y - top) for x, y in line if left <= x <= right))
+    return shapes
+
+
+def test_overlay(whisker, display, framebuffer):
+    def drawn_text():
+        with open(framebuffer, "rb") as f:
+            return text_pixels(f.read())
+
+    record("overlay: nothing drawn before a recording", not drawn_text())
+    since = whisker.mark()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(whisker.socket_path)
+        s.sendall(b"start\n")
+    window = whisker.wait(r"overlay: created gamescope X11 window", since)
+    record("overlay: Game Mode window created", window is not None)
+    if not window:
+        return
+
+    prop = subprocess.run(["xprop", "-display", display, "-id", re.search(r"window (\d+)", window).group(1),
+                           "STEAM_OVERLAY"], capture_output=True, text=True).stdout.strip()
+    record("overlay: window is marked for gamescope", prop.endswith("= 1"), prop)
+
+    wait_until(drawn_text)
+    time.sleep(0.2)  # let a frame caught halfway finish
+    pixels = drawn_text()
+    shapes = len(glyph_shapes(pixels))
+    record("overlay: text is readable glyphs", shapes >= MIN_GLYPH_SHAPES, f"{shapes} distinct shapes")
+    width, height = OVERLAY_SCREEN
+    record("overlay: text is at the bottom center",
+           bool(pixels) and all(abs(x - width / 2) < 250 and height - 232 < y < height - 32 for x, y in pixels))
+    record("overlay: disappears again", wait_until(lambda: not drawn_text(), timeout=8.0) is not None)
+    errors = whisker.seen(r"overlay: (X error|lost|cannot)", since)
+    record("overlay: no X errors", not errors, "; ".join(errors))
+
+
 def config_digest(user):
     path = user_config_path(user)
     try:
@@ -519,8 +628,8 @@ def coredumps_since(start):
     return [line for line in out.splitlines() if "whisker" in line]
 
 
-def run_phase(args, workdir, trigger, body):
-    whisker = Whisker(args.whisker, args.user, workdir, trigger)
+def run_phase(args, workdir, trigger, body, display=None):
+    whisker = Whisker(args.whisker, args.user, workdir, trigger, display)
     try:
         if not whisker.wait(r"whisker: ready", timeout=90):
             record(f"whisker starts with trigger {trigger}", False, "no 'whisker: ready'")
@@ -542,7 +651,10 @@ def main():
     parser.add_argument("--service", action="store_true", help="stop --user's whisker service during the test")
     parser.add_argument("--puck", action="store_true", help="also reauthorize a real 28DE:1304 puck")
     parser.add_argument("--no-uhid", action="store_true", help="skip the fake Steam Controller")
+    parser.add_argument("--overlay", action="store_true", help="also check the Game Mode overlay on a virtual screen")
     args = parser.parse_args()
+    if args.overlay and args.user:
+        parser.error("--overlay runs without a real session, so it can't be combined with --user")
     command = args.whisker.split()
     if os.path.exists(command[0]):
         command[0] = os.path.abspath(command[0])
@@ -591,6 +703,10 @@ def main():
             run_phase(args, workdir, "L3+R3", lambda whisker: test_chords(whisker, pad, fake))
             if stadia:
                 run_phase(args, workdir, "capture", lambda whisker: test_stadia(whisker, stadia, pad))
+            if args.overlay:
+                with virtual_game_mode(workdir) as (display, framebuffer):
+                    run_phase(args, workdir, "L5",
+                              lambda whisker: test_overlay(whisker, display, framebuffer), display)
     finally:
         for dev in (fake, pad, stadia):
             if dev:

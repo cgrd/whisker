@@ -47,6 +47,7 @@ make conventions         # the PR conventions check against origin/main, includi
 make check               # all of the above
 make check-full          # plus the release container build and the install script test (podman)
 make hil-test            # virtual controllers (uhid, uinput, via sudo) against a private Whisker instance
+                         # HIL_ARGS=--overlay also checks the Game Mode overlay (Xvfb, xprop, pipewire)
 ctest --test-dir build   # C++ tests only
 ./build/whisker --check-config -c config.yaml
 ```

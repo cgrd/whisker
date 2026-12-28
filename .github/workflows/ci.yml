@@ -49,17 +49,17 @@ jobs:
         with:
           name: ${{ needs.build.outputs.artifact }}
           path: dist
-      - name: Install runtime libraries and the uhid, uinput and hid-steam modules
+      - name: Install runtime libraries, the virtual screen and the uhid, uinput and hid-steam modules
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libpipewire-0.3-0t64 libvulkan1 \
-            libwayland-client0 libwayland-cursor0 libwayland-egl1
+            libwayland-client0 libwayland-cursor0 libwayland-egl1 pipewire xvfb x11-utils
           # hid-steam lives in modules-extra on Ubuntu; without it the fake controller binds to hid-generic
           sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)" || true
           sudo modprobe -a uinput uhid
           sudo modprobe hid-steam || true
           ls -l /dev/uinput /dev/uhid
-      - name: Virtual controllers against the AppImage
+      - name: Virtual controllers and overlay against the AppImage
         run: |
           cd dist
           python3 -m zipfile -e Whisker-x86_64.AppImage.zip .
@@ -67,7 +67,7 @@ jobs:
           # AppRun execs whisker, so SIGTERM reaches the daemon; the extract-and-run runtime would absorb it
           ./Whisker-x86_64.AppImage --appimage-extract
           cd ..
-          sudo python3 -I scripts/hil-test.py --whisker "$PWD/dist/squashfs-root/AppRun"
+          sudo python3 -I scripts/hil-test.py --whisker "$PWD/dist/squashfs-root/AppRun" --overlay
 
   install-script:
     needs: build
