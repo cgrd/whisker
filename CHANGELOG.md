@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.3](https://github.com/cgrd/whisker/compare/v1.4.2...v1.4.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** clear known security advisories in bundled libraries and build tools ([#74](https://github.com/cgrd/whisker/issues/74)) ([f404b3b](https://github.com/cgrd/whisker/commit/f404b3b681605b13d8c51defa1f26f855068edd6))
+
 ## [1.4.2](https://github.com/cgrd/whisker/compare/v1.4.1...v1.4.2) (2026-12-28)
 
 
