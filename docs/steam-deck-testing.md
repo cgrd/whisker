@@ -104,3 +104,7 @@ Stop them with `systemctl --user stop keepawake kdeinhibit xactivity`.
 ## Automated check
 
 `DECK_HOST=<deck-host> make deck-test` copies `dist/` builds to the Deck, installs the AppImage and the Decky plugin, restarts the service twice and reports PASS/FAIL for service state, `KillMode=mixed`, new core dumps, journal errors, the command socket, the Steam Deck controller and the mic volume.
+
+## Without a Deck
+
+`make deck-e2e` runs Whisker against a virtual Deck (`scripts/deck-e2e.py`, needs root): the built-in controller through uhid, a virtual microphone, `hil-test.py`'s virtual Game Mode screen and the settings window in a headless sway. It holds L5, plays audio, releases L5 and compares the typed text. The speech model is replaced by `tests/fake-transcribe`, which turns tones back into text, so nothing is downloaded and the result is exact. Steam, Gamescope's compositing, the Decky panel in Game Mode, the real microphone and transcription speed still need `make deck-test` or a hand check.

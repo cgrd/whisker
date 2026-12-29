@@ -69,6 +69,25 @@ jobs:
           cd ..
           sudo python3 -I scripts/hil-test.py --whisker "$PWD/dist/squashfs-root/AppRun" --overlay
 
+  deck-e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build and runtime packages and the uhid, uinput and hid-steam modules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libsdl2-dev libevdev-dev libpipewire-0.3-dev libopusenc-dev libwayland-dev wayland-protocols \
+            libcairo2-dev libfreetype-dev libsystemd-dev libx11-dev libxkbcommon-dev pkg-config xxd \
+            pipewire pipewire-bin wireplumber dbus xvfb sway
+          sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)" || true
+          sudo modprobe -a uinput uhid
+          sudo modprobe hid-steam || true
+      - name: Push to talk on a virtual Steam Deck
+        run: make deck-e2e
+
   install-script:
     needs: build
     runs-on: ubuntu-24.04

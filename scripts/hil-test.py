@@ -91,15 +91,17 @@ def record(name, ok, detail=""):
 class FakeSteamController:
     """A 2026 Steam Controller over uhid, answering hid-steam's feature requests."""
 
+    NAME = b"Whisker HIL Steam Controller"
+    RDESC = STEAM_CONTROLLER_RDESC
+
     def __init__(self, product=0x1302):
         self.product = product
         self.outputs = []
+        self.commands = []
         self.last_command = b"\0"
         self.fd = os.open("/dev/uhid", os.O_RDWR)
-        name = b"Whisker HIL Steam Controller"
-        ev = struct.pack(f"<I128s64s64sHHIIII{UHID_DATA_MAX}s", UHID_CREATE2, name, b"whisker-hil", b"",
-                         len(STEAM_CONTROLLER_RDESC), BUS_USB, 0x28DE, product, 0x100, 0,
-                         STEAM_CONTROLLER_RDESC)
+        ev = struct.pack(f"<I128s64s64sHHIIII{UHID_DATA_MAX}s", UHID_CREATE2, self.NAME, b"whisker-hil", b"",
+                         len(self.RDESC), BUS_USB, 0x28DE, product, 0x100, 0, self.RDESC)
         os.write(self.fd, ev)
         self.alive = True
         self.thread = threading.Thread(target=self._serve, daemon=True)
@@ -123,7 +125,8 @@ class FakeSteamController:
             elif kind == UHID_SET_REPORT:
                 req_id, _, _, size = struct.unpack_from("<IBBH", ev, 4)
                 data = ev[12:12 + size]
-                self.last_command = bytes(data[1:]) if data and data[0] == 1 else bytes(data)
+                self.last_command = bytes(data[1:]) if data and data[0] in (0, 1) else bytes(data)
+                self.commands.append((time.monotonic(), self.last_command))
                 os.write(self.fd, struct.pack("<IIH", UHID_SET_REPORT_REPLY, req_id, 0).ljust(UHID_EVENT_SIZE, b"\0"))
             elif kind == UHID_GET_REPORT:
                 req_id, rnum, _ = struct.unpack_from("<IBB", ev, 4)
