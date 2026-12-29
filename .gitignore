@@ -1,4 +1,5 @@
 build/
+build-e2e/
 .cache/
 imgui.ini
 *.AppDir/
